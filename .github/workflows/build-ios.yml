@@ -84,6 +84,7 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
+          import stat
 
           source = Path("build/SourcePackages/checkouts/MidgarKit/Sources/MidgarCommerce/MidgarStore.swift")
           if not source.is_file():
@@ -117,6 +118,8 @@ jobs:
           patched = text[:start] + replacement + text[end:]
           if "AppStore.presentOfferCodeRedeemSheet(from:" in patched:
               raise SystemExit("Old StoreKit API call remains; dependency left unchanged.")
+          # SwiftPM checkouts can be marked read-only; make this one source file writable.
+          source.chmod(source.stat().st_mode | stat.S_IWUSR)
           source.write_text(patched)
           print("Patched MidgarKit offer-code method to use the UIWindowScene API.")
           PY
