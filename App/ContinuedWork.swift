@@ -131,7 +131,7 @@ final class ContinuedWork {
         }
         do {
             if #available(iOS 27.0, *) {
-                try await BGTaskScheduler.shared.submitTaskRequest(request)
+                try await BGTaskScheduler.shared.submit(request)
             } else {
                 try BGTaskScheduler.shared.submit(request)
             }
