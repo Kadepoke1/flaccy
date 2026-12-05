@@ -10,6 +10,7 @@ import UIKit
 import AppKit
 #endif
 
+@MainActor
 protocol AudioPlaying: AnyObject {
     var queue: [Track] { get }
     var currentIndex: Int { get }
