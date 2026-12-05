@@ -24,8 +24,10 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 120
     steps:
-      - name: Check out Flaccy
+      - name: Check out Flaccy (including Git LFS assets)
         uses: actions/checkout@v5
+        with:
+          lfs: true
 
       - name: Select Xcode
         uses: maxim-lobanov/setup-xcode@v1
