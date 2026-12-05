@@ -114,9 +114,9 @@ final class PadSidebar: NSObject {
     /// Whether the window has room for a sidebar at all, shown or not.
     var sidebarIsAvailable: Bool {
         guard let tabs, tabs.mode == .tabSidebar else { return false }
-        if #available(iOS 27.0, *) {
-            return tabs.sidebar.isAvailable
-        }
+        // Xcode 26.3's iOS 26.2 SDK does not expose Sidebar.isAvailable.
+        // The regular-width trait remains the supported fallback for deciding
+        // whether this window can present a sidebar.
         return tabs.traitCollection.horizontalSizeClass == .regular
     }
 
