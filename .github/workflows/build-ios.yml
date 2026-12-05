@@ -84,17 +84,22 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          import re
 
           source = Path("build/SourcePackages/checkouts/MidgarKit/Sources/MidgarCommerce/MidgarStore.swift")
           if not source.is_file():
               raise SystemExit(f"MidgarKit source not found at {source}")
 
           text = source.read_text()
-          pattern = re.compile(
-              r"(?s)(    @MainActor\\s+public func presentOfferCodeRedeemSheet\\(from viewController: UIViewController\\) async throws \\{).*?(\\n    \\}\\n    #endif)"
-          )
-          replacement = """\\1
+          signature = "    public func presentOfferCodeRedeemSheet(from viewController: UIViewController) async throws {"
+          start = text.find(signature)
+          if start < 0:
+              raise SystemExit("Could not locate the offer-code method; dependency left unchanged.")
+
+          end = text.find("\n    }\n    #endif", start)
+          if end < 0:
+              raise SystemExit("Could not locate the end of the offer-code method; dependency left unchanged.")
+
+          replacement = """    public func presentOfferCodeRedeemSheet(from viewController: UIViewController) async throws {
                   guard configuration.mode == .purchases else {
                       throw MidgarStoreError.readOnly
                   }
@@ -108,12 +113,10 @@ jobs:
                       throw error
                   } catch {
                       throw MidgarStoreError.storeKit(String(describing: error))
-                  }\\2"""
-          patched, count = pattern.subn(replacement, text, count=1)
-          if count != 1:
-              raise SystemExit("Could not locate MidgarStore.presentOfferCodeRedeemSheet(from:) method; dependency left unchanged.")
+                  }"""
+          patched = text[:start] + replacement + text[end:]
           if "AppStore.presentOfferCodeRedeemSheet(from:" in patched:
-              raise SystemExit("Old StoreKit API call remains after patch; dependency left unchanged.")
+              raise SystemExit("Old StoreKit API call remains; dependency left unchanged.")
           source.write_text(patched)
           print("Patched MidgarKit offer-code method to use the UIWindowScene API.")
           PY
