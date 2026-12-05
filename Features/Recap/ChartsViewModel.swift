@@ -40,7 +40,7 @@ final class ChartsViewModel {
         })
     }
 
-    isolated deinit {
+    deinit {
         for observer in observers {
             NotificationCenter.default.removeObserver(observer)
         }
