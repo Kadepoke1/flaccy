@@ -21,7 +21,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 120
     steps:
       - name: Check out Flaccy
@@ -52,11 +52,14 @@ jobs:
           p.write_text(s.replace(old, new))
           PY
           mkdir -p App
-          cat > App/Secrets.swift <<'SWIFT'
-          enum Secrets {
-              static let lastFMApiKey = "\(ProcessInfo.processInfo.environment[\"LASTFM_API_KEY\"] ?? \"\")"
-          }
-          SWIFT
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          key = json.dumps(os.environ.get("LASTFM_API_KEY", ""))
+          Path("App/Secrets.swift").write_text(
+              "enum Secrets {\\n    static let lastFMApiKey = " + key + "\\n}\\n"
+          )
+          PY
         env:
           LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
 
