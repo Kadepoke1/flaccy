@@ -92,7 +92,7 @@ jobs:
 
           text = source.read_text()
           pattern = re.compile(
-              r"(?m)^            if #available\\(iOS 27\\.0, visionOS 27\\.0, \\*\\) \\{\\n.*?^            \\}\\n"
+              r"(?m)^            if #available\(iOS 27\.0, visionOS 27\.0, \*\) \{\n.*?^            \}\n"
           )
           replacement = """            guard let scene = viewController.view.window?.windowScene else {
                   throw MidgarStoreError.unsupportedPlatform
