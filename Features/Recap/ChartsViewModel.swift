@@ -161,7 +161,7 @@ final class ChartsViewModel {
     private func upgradeFromNetwork(_ local: RecapData, period: ChartPeriod, revision: Int, generation: Int) async {
         guard lastFM.isAuthenticated else { return }
 
-        let historyIsLocal = ListenHistorySync.shared.backfillComplete
+        let historyIsLocal = await ListenHistorySync.shared.backfillComplete
         let needsProfile = cachedUserInfo == nil
         async let netProfile: LastFMUserInfo? = needsProfile ? lastFM.fetchUserInfo() : nil
         async let netArtists: [ChartArtist] = historyIsLocal ? [] : lastFM.fetchTopArtists(period: period, limit: 10)
