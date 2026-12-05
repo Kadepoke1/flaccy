@@ -84,30 +84,26 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
+          import re
 
           source = Path("build/SourcePackages/checkouts/MidgarKit/Sources/MidgarCommerce/MidgarStore.swift")
           if not source.is_file():
               raise SystemExit(f"MidgarKit source not found at {source}")
 
           text = source.read_text()
-          old = """            if #available(iOS 27.0, visionOS 27.0, *) {
-                  let result = try await AppStore.presentOfferCodeRedeemSheet(from: viewController)
-                  try await handle(LiveStoreKit.map(result), origin: .update)
-              } else {
-                  guard let scene = viewController.view.window?.windowScene else {
-                      throw MidgarStoreError.unsupportedPlatform
-                  }
-                  try await AppStore.presentOfferCodeRedeemSheet(in: scene)
-                  await refresh()
-              }"""
-          new = """            guard let scene = viewController.view.window?.windowScene else {
+          pattern = re.compile(
+              r"(?m)^            if #available\\(iOS 27\\.0, visionOS 27\\.0, \\*\\) \\{\\n.*?^            \\}\\n"
+          )
+          replacement = """            guard let scene = viewController.view.window?.windowScene else {
                   throw MidgarStoreError.unsupportedPlatform
               }
               try await AppStore.presentOfferCodeRedeemSheet(in: scene)
-              await refresh()"""
-          if old not in text:
+              await refresh()
+          """
+          patched, count = pattern.subn(replacement, text, count=1)
+          if count != 1:
               raise SystemExit("Expected StoreKit offer-code API block was not found; stopping without modifying the dependency.")
-          source.write_text(text.replace(old, new, 1))
+          source.write_text(patched)
           print("Patched MidgarKit to use AppStore.presentOfferCodeRedeemSheet(in: scene).")
           PY
 
