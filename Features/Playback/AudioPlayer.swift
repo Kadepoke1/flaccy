@@ -61,6 +61,7 @@ protocol AudioPlaying: AnyObject {
     func retryPendingScrobbles() async
 }
 
+@MainActor
 final class AudioPlayer: AudioPlaying {
 
     static let shared: AudioPlaying = AudioPlayer()
