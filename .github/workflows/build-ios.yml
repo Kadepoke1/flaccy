@@ -1,0 +1,100 @@
+name: Build Flaccy for iPhone (unsigned IPA)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - ios-sideload-build
+    paths:
+      - "project.ios.yml"
+      - "Core/**"
+      - "App/**"
+      - "Features/**"
+      - "Platforms/ios/**"
+      - "Resources/**"
+      - "linux/**"
+      - "scripts/server-core/**"
+      - ".github/workflows/build-ios.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 120
+    steps:
+      - name: Check out Flaccy
+        uses: actions/checkout@v4
+
+      - name: Select Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest
+
+      - name: Install build tools
+        run: |
+          brew install xcodegen
+          rustup update stable
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios
+
+      - name: Prepare package dependencies
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("Core/FlaccyCore/Package.swift")
+          s = p.read_text()
+          old = '.package(path: "../../../../packages/MidgarKit")'
+          new = '.package(url: "https://github.com/guitaripod/MidgarKit.git", from: "4.4.0")'
+          if old not in s:
+              raise SystemExit("Expected MidgarKit local dependency was not found; stopping rather than guessing.")
+          p.write_text(s.replace(old, new))
+          PY
+          mkdir -p App
+          cat > App/Secrets.swift <<'SWIFT'
+          enum Secrets {
+              static let lastFMApiKey = "\(ProcessInfo.processInfo.environment[\"LASTFM_API_KEY\"] ?? \"\")"
+          }
+          SWIFT
+        env:
+          LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
+
+      - name: Build Flaccy Server Core frameworks
+        run: scripts/server-core/build.sh
+
+      - name: Generate iPhone-only Xcode project
+        run: xcodegen generate --spec project.ios.yml
+
+      - name: Resolve Swift packages
+        run: xcodebuild -resolvePackageDependencies -project flaccy.xcodeproj -scheme flaccy
+
+      - name: Build unsigned iPhone app
+        run: |
+          xcodebuild \
+            -project flaccy.xcodeproj \
+            -scheme flaccy \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination "generic/platform=iOS" \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package unsigned IPA for Sideloadly
+        shell: bash
+        run: |
+          APP_PATH="build/DerivedData/Build/Products/Release-iphoneos/Flaccy.app"
+          test -d "$APP_PATH" || { echo "Built app not found at $APP_PATH"; exit 1; }
+          mkdir -p build/ipa/Payload
+          cp -R "$APP_PATH" build/ipa/Payload/
+          (cd build/ipa && /usr/bin/zip -qry ../../Flaccy-iPhone-unsigned.ipa Payload)
+          test -s Flaccy-iPhone-unsigned.ipa
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: Flaccy-iPhone-unsigned-IPA
+          path: Flaccy-iPhone-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 7
