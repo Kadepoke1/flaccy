@@ -57,7 +57,7 @@ jobs:
           from pathlib import Path
           key = json.dumps(os.environ.get("LASTFM_API_KEY", ""))
           Path("App/Secrets.swift").write_text(
-              "enum Secrets {\\n    static let lastFMApiKey = " + key + "\\n}\\n"
+              "enum Secrets {\n    static let lastFMApiKey = " + key + "\n}\n"
           )
           PY
         env:
