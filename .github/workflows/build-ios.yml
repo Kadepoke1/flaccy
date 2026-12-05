@@ -92,19 +92,30 @@ jobs:
 
           text = source.read_text()
           pattern = re.compile(
-              r"(?m)^            if #available\(iOS 27\.0, visionOS 27\.0, \*\) \{\n.*?^            \}\n"
+              r"(?s)(    @MainActor\\s+public func presentOfferCodeRedeemSheet\\(from viewController: UIViewController\\) async throws \\{).*?(\\n    \\}\\n    #endif)"
           )
-          replacement = """            guard let scene = viewController.view.window?.windowScene else {
-                  throw MidgarStoreError.unsupportedPlatform
-              }
-              try await AppStore.presentOfferCodeRedeemSheet(in: scene)
-              await refresh()
-          """
+          replacement = """\\1
+                  guard configuration.mode == .purchases else {
+                      throw MidgarStoreError.readOnly
+                  }
+                  guard let scene = viewController.view.window?.windowScene else {
+                      throw MidgarStoreError.unsupportedPlatform
+                  }
+                  do {
+                      try await AppStore.presentOfferCodeRedeemSheet(in: scene)
+                      await refresh()
+                  } catch let error as MidgarStoreError {
+                      throw error
+                  } catch {
+                      throw MidgarStoreError.storeKit(String(describing: error))
+                  }\\2"""
           patched, count = pattern.subn(replacement, text, count=1)
           if count != 1:
-              raise SystemExit("Expected StoreKit offer-code API block was not found; stopping without modifying the dependency.")
+              raise SystemExit("Could not locate MidgarStore.presentOfferCodeRedeemSheet(from:) method; dependency left unchanged.")
+          if "AppStore.presentOfferCodeRedeemSheet(from:" in patched:
+              raise SystemExit("Old StoreKit API call remains after patch; dependency left unchanged.")
           source.write_text(patched)
-          print("Patched MidgarKit to use AppStore.presentOfferCodeRedeemSheet(in: scene).")
+          print("Patched MidgarKit offer-code method to use the UIWindowScene API.")
           PY
 
       - name: Build unsigned iPhone app
