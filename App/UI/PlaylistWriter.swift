@@ -68,15 +68,15 @@ enum PlaylistWriter {
             field.text = suggestedName
             field.clearButtonMode = .whileEditing
         }
-        let create = UIAlertAction(title: String(localized: "Create"), style: .default) { [weak host, weak alert] _ in
+        let createAction = UIAlertAction(title: String(localized: "Create"), style: .default) { [weak host, weak alert] _ in
             guard let name = alert?.textFields?.first?.text?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty
             else { return }
             if let playlist = create(named: name, with: tracks, in: host?.view) { then?(playlist) }
         }
-        enableWhileNamed(create, in: alert)
+        enableWhileNamed(createAction, in: alert)
         alert.addAction(UIAlertAction(title: String(localized: "Cancel"), style: .cancel))
-        alert.addAction(create)
-        alert.preferredAction = create
+        alert.addAction(createAction)
+        alert.preferredAction = createAction
         host.present(alert, animated: true)
     }
 
