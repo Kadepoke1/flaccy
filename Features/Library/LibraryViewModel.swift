@@ -390,7 +390,7 @@ final class LibraryViewModel {
         bindLibrarySurface()
     }
 
-    isolated deinit {
+    deinit {
         NotificationCenter.default.removeObserver(self)
         Self.removeSharedMeta(for: library)
     }
